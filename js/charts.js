@@ -3,8 +3,8 @@
    single-series charts use the brand blue. One y-axis per chart (no dual axes). */
 (function () {
   "use strict";
-  var PAL = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
-  var OTHER = "#a3adbb", BRAND = "#0A50A0", INK = "#0B2545", INK2 = "#52607a", GRID = "#e6ebf2";
+  var PAL = ["#177F8E", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
+  var OTHER = "#a3adbb", BRAND = "#177F8E", INK = "#2A2D33", INK2 = "#52607a", GRID = "#e6ebf2";
   var FONT = "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
 
   var RU = window.SMPG_LANG === "ru" || document.documentElement.lang === "ru";
@@ -17,13 +17,14 @@
       case "kusd":
         if (a >= 1e6) return "$" + num(v / 1e6, a >= 1e7 ? 1 : 2) + (short ? " млрд" : " млрд");
         if (a >= 1e3) return "$" + num(v / 1e3, a >= 1e4 ? 0 : 1) + " млн";
+        if (a > 0 && a < 1) return "$" + num(v * 1000, 0);
         return "$" + num(v, 0) + " тыс.";
       case "usdt": return "$" + num(v, a >= 100 ? 0 : 2) + "/т";
       case "t":
         if (a >= 1e6) return num(v / 1e6, 2) + " млн т";
         if (a >= 1e3) return num(v / 1e3, 1) + " тыс. т";
         return num(v, 0) + " т";
-      case "pct": return num(v, 1) + "%";
+      case "pct": return v >= 1000 ? ">1000%" : num(v, 1) + "%";
       case "bkzt": return "₸" + num(v, a >= 100 ? 0 : 1) + " млрд";
       case "count": return num(v, 0);
       default: return num(v, 1);
@@ -37,13 +38,14 @@
       case "kusd": // thousand USD
         if (a >= 1e6) return "$" + num(v / 1e6, a >= 1e7 ? 1 : 2) + (short ? "B" : " bn");
         if (a >= 1e3) return "$" + num(v / 1e3, a >= 1e4 ? 0 : 1) + (short ? "M" : " M");
+        if (a > 0 && a < 1) return "$" + num(v * 1000, 0);
         return "$" + num(v, 0) + (short ? "k" : " k");
       case "usdt": return "$" + num(v, a >= 100 ? 0 : 2) + "/t";
       case "t":
         if (a >= 1e6) return num(v / 1e6, 2) + " Mt";
         if (a >= 1e3) return num(v / 1e3, 1) + " kt";
         return num(v, 0) + " t";
-      case "pct": return num(v, 1) + "%";
+      case "pct": return v >= 1000 ? ">1000%" : num(v, 1) + "%";
       case "bkzt": return "₸" + num(v, a >= 100 ? 0 : 1) + " bn";
       case "count": return num(v, 0);
       default: return num(v, 1);
