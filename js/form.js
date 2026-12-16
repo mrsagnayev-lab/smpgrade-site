@@ -1,10 +1,11 @@
-/* Tasks 17 and 30: dossier request and journal subscription forms. Without FORM_ENDPOINT (no third-party form
-   processor, 06.12.2026) the request is sent by the visitor's own e-mail program: a mailto: letter to info@smpgrade.com
-   is prepared from the form fields; nothing is sent to any other service. */
+/* Enquiry forms. data-endpoint holds the public address of the form service (Formspree, 16.12.2026).
+   Empty: the request goes through the visitor's own e-mail program (a mailto: letter to info@smpgrade.com) and nothing
+   is sent to any other service. Set: the form is sent without leaving the page; if the service does not confirm
+   delivery, the same letter is offered, so an enquiry is not lost. */
 (function () {
   var T = {
-    en: { work: "Please use your company e-mail address, not a personal one (gmail, yahoo, outlook and similar).", bad: "Please fill in the marked fields: ", mail: "Your e-mail program should open with the request ready — please press Send. If nothing opens, write to info@smpgrade.com and include the same details.", code: "HS code: 4, 6 or 10 digits", sending: "Sending…", copy: "Copy the message", copied: "Copied. Paste it into your e-mail and send to info@smpgrade.com.", letter: "Your message, ready to copy" },
-    ru: { work: "Укажите почту вашей компании, а не личную (gmail, mail.ru, yandex и подобные).", bad: "Заполните отмеченные поля: ", mail: "Должна открыться ваша почтовая программа с готовым письмом — нажмите «Отправить». Если ничего не открылось, напишите на info@smpgrade.com и укажите те же данные.", code: "код: 4, 6 или 10 цифр", sending: "Отправляем…", copy: "Скопировать письмо", copied: "Скопировано. Вставьте в письмо и отправьте на info@smpgrade.com.", letter: "Ваше письмо, готовое к копированию" }
+    en: { work: "Please use your company e-mail address, not a personal one (gmail, yahoo, outlook and similar).", bad: "Please fill in the marked fields: ", mail: "Your e-mail program should open with the request ready — please press Send. If nothing opens, write to info@smpgrade.com and include the same details.", code: "HS code: 4, 6 or 10 digits", sending: "Sending…", copy: "Copy the message", copied: "Copied. Paste it into your e-mail and send to info@smpgrade.com.", letter: "Your message, ready to copy", sent: "Thank you. Your request has been sent. We reply within 2 working days, in English or Russian. If you do not hear from us by then, write to info@smpgrade.com.", fail: "We could not confirm that the form was sent. Your details are still here. Please send them by e-mail to info@smpgrade.com:", open: "Open in my e-mail program" },
+    ru: { work: "Укажите почту вашей компании, а не личную (gmail, mail.ru, yandex и подобные).", bad: "Заполните отмеченные поля: ", mail: "Должна открыться ваша почтовая программа с готовым письмом — нажмите «Отправить». Если ничего не открылось, напишите на info@smpgrade.com и укажите те же данные.", code: "код: 4, 6 или 10 цифр", sending: "Отправляем…", copy: "Скопировать письмо", copied: "Скопировано. Вставьте в письмо и отправьте на info@smpgrade.com.", letter: "Ваше письмо, готовое к копированию", sent: "Спасибо, заявка отправлена. Ответим за 2 рабочих дня, на русском или английском. Если не ответим за это время, напишите на info@smpgrade.com.", fail: "Не удалось подтвердить отправку. Ваши данные остались в форме. Отправьте их письмом на info@smpgrade.com:", open: "Открыть в почтовой программе" }
   };
   var FREE = /^(gmail|googlemail|yahoo|ymail|rocketmail|outlook|hotmail|live|msn|mail|bk|inbox|list|internet|yandex|ya|icloud|me|mac|aol|proton|protonmail|pm|gmx|qq|163|126|rambler|zoho|tutanota|fastmail|yopmail)\.[a-z.]+$/i;
   function freeMail(v) { var d = (v.split("@")[1] || "").trim(); return FREE.test(d); }
@@ -20,7 +21,7 @@
     if (box) { box.checked = true; }
   });
   document.querySelectorAll("form.lead-form").forEach(function (f) {
-    var t = T[f.dataset.lang] || T.en, msg = f.querySelector(".f-msg");
+    var t = T[f.dataset.lang] || T.en, msg = f.querySelector(".f-msg"), busy = false;
     function say(text, cls) { msg.textContent = text; msg.className = "f-msg " + (cls || ""); msg.hidden = false; }
     /* No mail program (webmail users): show the same letter so it can be copied by hand. Nothing is sent anywhere. */
     function letter(text) {
@@ -50,30 +51,59 @@
         var em = f.elements.email;
         if (freeMail(em.value)) { e.preventDefault(); em.setAttribute("aria-invalid", "true"); say(t.work, "err"); return; }
       }
+      e.preventDefault();
+      if (busy) { return; }
+      var m = compose();
       if (!f.dataset.endpoint) {
-        e.preventDefault();
-        var v = function (n) { var el = f.elements[n]; return el ? (el.value || "").trim() : ""; };
-        var ru = f.dataset.lang === "ru";
-        var needs = [].slice.call(f.querySelectorAll('input[name="need"]:checked')).map(function (c) { return ru ? c.parentNode.textContent.trim() : c.value; }).join(", ");
-        if (f.dataset.kind === "dl") {
-          var dl = ru ? ["Рабочая почта: " + v("email"), "Фамилия и имя: " + v("name"), "Компания: " + v("company"), "Согласие: да, редакция 15.12.2026", "", "Страница: " + v("page"), "Политика конфиденциальности: https://smpgrade.com/privacy/#ru"]
-                      : ["Work e-mail: " + v("email"), "Full name: " + v("name"), "Company: " + v("company"), "Consent: yes, version 15 December 2026", "", "Page: " + v("page"), "Privacy notice: https://smpgrade.com/privacy/"];
-          window.location.href = "mailto:info@smpgrade.com?subject=" + encodeURIComponent(v("subject")) + "&body=" + encodeURIComponent(dl.join("\r\n"));
-          say(t.mail, "ok");
-          letter([ru ? "Кому: info@smpgrade.com" : "To: info@smpgrade.com", (ru ? "Тема: " : "Subject: ") + v("subject"), ""].concat(dl).join("\n"));
-          return;
-        }
-        var L = ru ? ["Почта: ", "Компания: ", "Страна: ", "Продукция: ", "Код ТН ВЭД: ", "Что нужно: ", "Сообщение: ", "Страница: ", "Политика конфиденциальности: https://smpgrade.com/privacy/#ru"]
-                   : ["E-mail: ", "Company: ", "Country: ", "Product: ", "Product code: ", "Services of interest: ", "Message: ", "Page: ", "Privacy notice: https://smpgrade.com/privacy/"];
-        var lines = [(ru ? "Фамилия и имя: " : "Full name: ") + v("name"), L[0] + v("email"), L[1] + v("company"), L[2] + v("country"), L[3] + v("product"),
-                     (v("hs_code") ? L[4] + v("hs_code") : null), L[5] + needs, L[6] + v("message"), ru ? "Согласие: да, редакция 15.12.2026" : "Consent: yes, version 15 December 2026", "", L[7] + v("page"), L[8]].filter(function (x) { return x !== null; });
-        var subj = v("subject") || (ru ? "Запрос — smpgrade.com" : "Request — smpgrade.com");
-        window.location.href = "mailto:info@smpgrade.com?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(lines.join("\r\n"));
+        window.location.href = m.href;
         say(t.mail, "ok");
-        letter([ru ? "Кому: info@smpgrade.com" : "To: info@smpgrade.com", (ru ? "Тема: " : "Subject: ") + subj, ""].concat(lines).join("\n"));
+        letter(m.text);
         return;
       }
-      say(t.sending, "");
+      /* A filled trap field may also be a browser's autofill: do not send, but offer the letter instead of a false "sent". */
+      var trap = f.querySelector(".hp input");
+      if ((trap && trap.value) || !window.fetch || !window.Promise) { failed(m); return; }
+      send(m);
     });
+    /* The letter is the same for the mail program, for copying by hand and for the fallback. */
+    function compose() {
+      var v = function (n) { var el = f.elements[n]; return el ? (el.value || "").trim() : ""; };
+      var ru = f.dataset.lang === "ru", rev = ["16 December 2026", "16.12.2026"];
+      var consent = ru ? "Согласие: да, редакция " + rev[1] : "Consent: yes, version " + rev[0];
+      var policy = ru ? "Политика конфиденциальности: https://smpgrade.com/privacy/#ru" : "Privacy notice: https://smpgrade.com/privacy/";
+      var needs = [].slice.call(f.querySelectorAll('input[name="need"]:checked')).map(function (c) { return ru ? c.parentNode.textContent.trim() : c.value; }).join(", ");
+      var subj = v("subject") || (ru ? "Запрос — smpgrade.com" : "Request — smpgrade.com"), lines;
+      if (f.dataset.kind === "dl") {
+        lines = [(ru ? "Рабочая почта: " : "Work e-mail: ") + v("email"), (ru ? "Фамилия и имя: " : "Full name: ") + v("name"), (ru ? "Компания: " : "Company: ") + v("company"), consent, "", (ru ? "Страница: " : "Page: ") + v("page"), policy];
+      } else {
+        var L = ru ? ["Почта: ", "Компания: ", "Страна: ", "Продукция: ", "Код ТН ВЭД: ", "Что нужно: ", "Сообщение: ", "Страница: "]
+                   : ["E-mail: ", "Company: ", "Country: ", "Product: ", "Product code: ", "Services of interest: ", "Message: ", "Page: "];
+        lines = [(ru ? "Фамилия и имя: " : "Full name: ") + v("name"), L[0] + v("email"), L[1] + v("company"), L[2] + v("country"), L[3] + v("product"),
+                 (v("hs_code") ? L[4] + v("hs_code") : null), L[5] + needs, L[6] + v("message"), consent, "", L[7] + v("page"), policy].filter(function (x) { return x !== null; });
+      }
+      return {
+        href: "mailto:info@smpgrade.com?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(lines.join("\r\n")),
+        text: [ru ? "Кому: info@smpgrade.com" : "To: info@smpgrade.com", (ru ? "Тема: " : "Subject: ") + subj, ""].concat(lines).join("\n"),
+        data: { email: v("email"), subject: subj, message: lines.join("\n") }
+      };
+    }
+    function failed(m) {
+      say(t.fail, "err");
+      letter(m.text);
+      var a = document.createElement("a");
+      a.className = "small"; a.href = m.href; a.textContent = t.open; a.style.marginLeft = "12px";
+      msg.appendChild(a);
+    }
+    function send(m) {
+      var btn = f.querySelector('button[type="submit"]'), stop = window.AbortController ? new AbortController() : null;
+      var timer, over = new Promise(function (_, no) { timer = setTimeout(function () { no(new Error("timeout")); if (stop) { stop.abort(); } }, 20000); });
+      busy = true; btn.disabled = true; say(t.sending, "");
+      var ask = { method: "POST", credentials: "omit", headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify(m.data) };
+      if (stop) { ask.signal = stop.signal; }
+      Promise.race([fetch(f.dataset.endpoint, ask).then(function (r) {
+        return r.json().then(function (j) { if (!r.ok || !j || j.ok !== true) { throw new Error("not confirmed"); } });
+      }), over]).then(function () { f.reset(); say(t.sent, "ok"); }, function () { failed(m); })
+        .then(function () { clearTimeout(timer); busy = false; btn.disabled = false; msg.scrollIntoView({ block: "nearest" }); });
+    }
   });
 })();
