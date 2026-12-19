@@ -68,7 +68,7 @@
     /* The letter is the same for the mail program, for copying by hand and for the fallback. */
     function compose() {
       var v = function (n) { var el = f.elements[n]; return el ? (el.value || "").trim() : ""; };
-      var ru = f.dataset.lang === "ru", rev = ["16 December 2026", "16.12.2026"];
+      var ru = f.dataset.lang === "ru", rev = ["19 December 2026", "19.12.2026"];
       var consent = ru ? "Согласие: да, редакция " + rev[1] : "Consent: yes, version " + rev[0];
       var policy = ru ? "Политика конфиденциальности: https://smpgrade.com/privacy/#ru" : "Privacy notice: https://smpgrade.com/privacy/";
       var needs = [].slice.call(f.querySelectorAll('input[name="need"]:checked')).map(function (c) { return ru ? c.parentNode.textContent.trim() : c.value; }).join(", ");
